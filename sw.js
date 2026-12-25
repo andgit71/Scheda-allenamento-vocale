@@ -1,5 +1,5 @@
 // Service worker: l'app funziona anche senza rete dopo la prima apertura.
-const CACHE = 'workout-v2';
+const CACHE = 'workout-v3';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

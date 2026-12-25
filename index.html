@@ -200,6 +200,53 @@ function mix(a,b,p){
 }
 const STAND={mode:'ankle',sh:180,th:180,to:180,ft:90};
 const LIE={mode:'hip',th:90,sh:0,ft:90,to:-90,ha:-100};
+/* ---------- figure di fronte (rotazioni) ---------- */
+function frontBody(g,o){
+  const HY=76,SY=40;
+  const hl=[o.px-8,HY],hr=[o.px+8,HY];
+  polyline([hl,[88,125],[81,127.5]],5,'',g);
+  polyline([hr,[112,125],[119,127.5]],5,'',g);
+  polyline([hl,hr],5,'',g);
+  polyline([[o.px,HY],[o.sx,SY]],6,'',g);
+  polyline([[o.sx-o.sw,SY],[o.sx+o.sw,SY]],5,'',g);
+  const hx=o.sx+(o.hx||0);
+  polyline([[o.sx,SY],[hx,33]],4,'',g);
+  (o.arms||[]).forEach(a=>polyline(a,4.4,'',g));
+  el('circle',{cx:hx,cy:25,r:8,class:'head'},g);
+  return {hl,hr};
+}
+const guide=(g,tag,at)=>el(tag,Object.assign({fill:'none',stroke:'currentColor','stroke-opacity':.18,'stroke-dasharray':'2 3','stroke-width':1.3},at),g);
+function frontShoulders(g,ph){
+  g.textContent='';
+  const th=ph*2*Math.PI,sw=15,SY=40;
+  [-1,1].forEach(sd=>guide(g,'circle',{cx:100+sd*sw,cy:SY,r:38}));
+  const arms=[-1,1].map(sd=>{
+    const S=[100+sd*sw,SY],d=[sd*Math.sin(th),Math.cos(th)];
+    return [S,[S[0]+d[0]*19,S[1]+d[1]*19],[S[0]+d[0]*38,S[1]+d[1]*38]];
+  });
+  frontBody(g,{px:100,sx:100,sw,arms});
+  arms.forEach(a=>el('circle',{cx:a[2][0],cy:a[2][1],r:3,class:'handle'},g));
+}
+function frontHips(g,ph){
+  g.textContent='';
+  const th=ph*2*Math.PI,sh=12*Math.sin(th),px=100+sh,sx=100-0.35*sh,sw=15,SY=40,HY=76;
+  guide(g,'ellipse',{cx:100,cy:HY,rx:14,ry:5});
+  const sL=[sx-sw,SY],sR=[sx+sw,SY],hL=[px-8,HY],hR=[px+8,HY];
+  const arms=[[sL,[(sL[0]+hL[0])/2-13,58],hL],[sR,[(sR[0]+hR[0])/2+13,58],hR]];
+  frontBody(g,{px,sx,sw,arms,hx:-0.15*sh});
+  el('circle',{cx:100+14*Math.sin(th),cy:HY+5*Math.cos(th),r:3,class:'handle'},g);
+}
+function frontTorso(g,ph){
+  g.textContent='';
+  const psi=62*Math.PI/180*Math.sin(ph*2*Math.PI),c=Math.cos(psi),SY=40;
+  const sw=15*c,L1=34*c,L2=53*c;
+  frontBody(g,{px:100,sx:100,sw,arms:[],hx:6*Math.sin(psi)});
+  [-1,1].forEach(sd=>{
+    const near=sd*psi>0;
+    const a=polyline([[100+sd*sw,SY],[100+sd*L1,SY],[100+sd*L2,SY]],near?5.6:3.4,near?'':'far',g);
+    el('circle',{cx:100+sd*L2,cy:SY,r:near?3.8:2.6,class:'handle'},g);
+  });
+}
 const FIG={
  walk:{period:1.2,A:{mode:'hip',at:[110,72],th:70,sh:-5,ft:90,to:180,ua:40,fa:110,l2:{th:0,sh:0,ft:90},a2:{ua:-40,fa:-80}},
        B:{mode:'hip',at:[110,72],th:0,sh:0,ft:90,to:180,ua:-40,fa:-80,l2:{th:70,sh:-5,ft:90},a2:{ua:40,fa:110}}},
@@ -246,14 +293,14 @@ const FIG={
        A:{mode:'hip',at:[104,99],th:75,sh:75,ft:75,to:-90,ha:-100,ua:-160,fa:-60},
        B:{mode:'hip',at:[104,99],th:135,sh:135,ft:135,to:-90,ha:-100,ua:-160,fa:-60}},
  plank:{A:{mode:'ankle',at:[50,126],sh:105,th:105,to:105,ha:100,ft:70,ua:0,fa:90}},
- rot:{period:2.4,
-       A:{...STAND,at:[110,124],ua:0,fa:0,a2:{ua:180,fa:180}},
-       B:{...STAND,at:[110,124],ua:180,fa:180,a2:{ua:0,fa:0}}},
+ rot_s:{front:true,custom:frontShoulders,period:3.2,_vb:[28,-8,144,144],A:0,B:0.5},
+ rot_h:{front:true,custom:frontHips,period:2.6,_vb:[28,-8,144,144],A:0.25,B:0.75},
+ rot_t:{front:true,custom:frontTorso,period:3.4,_vb:[28,-8,144,144],A:0.25,B:0.75},
  bridgedb:{period:3,dbHip:true,
        A:{mode:'ankle',at:[140,124],sh:-131,th:-52,to:-90,ha:-95,ft:90,ua:90,fa:90},
        B:{mode:'ankle',at:[140,124],sh:-165,th:-101,to:-39,ha:-95,ft:90,ua:90,fa:90}}
 };
-const FIGNAME={walk:'Camminata sul posto',crunch:'Sollevamenti del busto',press:'Spinte sopra la testa',curl:'Flessioni delle braccia con l\'elastico',squat:'Accosciate',tricep:'Estensioni dei tricipiti',bridge:'Ponte per i glutei',lunge:'Affondi alternati',bench:'Distensioni sulla panca',row:'Rematore con l\'elastico',s_chest:'Allungamento del petto',s_lats:'Allungamento dei dorsali',s_quad:'Allungamento dei quadricipiti',s_hams:'Allungamento dei femorali',goblet:'Accosciata con un manubrio',row1:'Rematore a un braccio',rdl:'Stacco con i manubri',facepull:'Tirate dell\'elastico verso il viso',legraise:'Sollevamento delle gambe',plank:'Tenuta sugli avambracci',rot:'Rotazioni',bridgedb:'Ponte con manubrio sul bacino'};
+const FIGNAME={walk:'Camminata sul posto',crunch:'Sollevamenti del busto',press:'Spinte sopra la testa',curl:'Flessioni delle braccia con l\'elastico',squat:'Accosciate',tricep:'Estensioni dei tricipiti',bridge:'Ponte per i glutei',lunge:'Affondi alternati',bench:'Distensioni sulla panca',row:'Rematore con l\'elastico',s_chest:'Allungamento del petto',s_lats:'Allungamento dei dorsali',s_quad:'Allungamento dei quadricipiti',s_hams:'Allungamento dei femorali',goblet:'Accosciata con un manubrio',row1:'Rematore a un braccio',rdl:'Stacco con i manubri',facepull:'Tirate dell\'elastico verso il viso',legraise:'Sollevamento delle gambe',plank:'Tenuta sugli avambracci',rot_s:'Rotazioni delle spalle',rot_h:'Rotazioni delle anche',rot_t:'Rotazioni del busto',bridgedb:'Ponte con manubrio sul bacino'};
 
 function polyline(pts,w,cls,parent){
   return el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:'none',stroke:'currentColor','stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',class:cls||''},parent);
@@ -295,6 +342,7 @@ function setupProps(svg,F){
 }
 function draw(g,F,P){
   g.textContent='';
+  if(F.custom){F.custom(g,P);return}
   const o=solve(P);
   if(o.knee2)polyline([o.hip,o.knee2,o.ankle2,o.toe2],F.l2near?5:4.5,F.l2near?'':'far',g);
   if(o.elbow2)polyline([o.shoulder,o.elbow2,o.wrist2],4.5,'far',g);
@@ -311,6 +359,7 @@ const anims=new Set();
 function loop(t){
   anims.forEach(a=>{
     const F=a.F;
+    if(F.custom){draw(a.g,F,reduced?(Math.floor(t/1500)%2?F.B:F.A):(t/((F.period||3)*1000))%1);return}
     if(!F.B){draw(a.g,F,F.A);return}
     let p;
     if(reduced)p=Math.floor(t/1500)%2;
@@ -343,10 +392,10 @@ const E={
 
  /* ===== Full body ===== */
  step:{name:'Riscaldamento',how:'Step per un minuto. Sali e scendi da un gradino stabile alternando i piedi, a ritmo costante.',secs:60,fig:'walk'},
- rotazioni:{name:'Rotazioni',how:'Tre rotazioni da venti secondi, una dopo l\'altra. Spalle: cerchi ampi, in avanti e poi all\'indietro. Anche: cerchi con il bacino, mani sui fianchi. Busto: ruota a destra e a sinistra, con le anche ferme.',fig:'rot'},
- rotspalle:{name:'Rotazioni delle spalle',short:'spalle',how:'Cerchi ampi, in avanti e poi all\'indietro.',secs:20,fig:'rot'},
- rotanche:{name:'Rotazioni delle anche',short:'anche',how:'Mani sui fianchi, cerchi ampi con il bacino.',secs:20,fig:'rot'},
- rotbusto:{name:'Rotazioni del busto',short:'busto',how:'Ruota a destra e a sinistra, con le anche ferme.',secs:20,fig:'rot'},
+ rotazioni:{name:'Rotazioni',how:'Tre rotazioni da venti secondi, una dopo l\'altra. Spalle: braccia tese, cerchi ampi, prima in un verso e poi nell\'altro. Anche: mani sui fianchi, cerchi con il bacino. Busto: braccia aperte, ruota a destra e a sinistra, con le anche ferme.',fig:'rot_s'},
+ rotspalle:{name:'Rotazioni delle spalle',short:'spalle',how:'Braccia tese, cerchi ampi, prima in un verso e poi nell\'altro.',secs:20,fig:'rot_s'},
+ rotanche:{name:'Rotazioni delle anche',short:'anche',how:'Mani sui fianchi, cerchi ampi con il bacino.',secs:20,fig:'rot_h'},
+ rotbusto:{name:'Rotazioni del busto',short:'busto',how:'Braccia aperte, ruota a destra e a sinistra, con le anche ferme.',secs:20,fig:'rot_t'},
  acc15:{name:'Accosciate a corpo libero',how:'Piedi larghi come le spalle, scendi con il bacino indietro e risali, con la schiena dritta.',reps:'Quindici ripetizioni in quarantacinque secondi.',secs:45,fig:'squat'},
  remW:{name:'Rematore con l\'elastico',how:'In piedi con i piedi sul centro dell\'elastico, piegati in avanti con la schiena dritta e tira le estremità verso l\'anca, con i gomiti indietro.',reps:'Quindici ripetizioni in quarantacinque secondi.',secs:45,fig:'row'},
  goblet:{name:'Accosciata con un manubrio',how:'Tieni il manubrio verticale davanti al petto, scendi con il bacino indietro fino a cosce parallele e risali.',reps:'Dodici ripetizioni lente in quaranta secondi.',secs:40,fig:'goblet'},
