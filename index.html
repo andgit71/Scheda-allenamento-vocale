@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allenamento guidato</title>
+<meta name="theme-color" content="#0a6c74">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Workout">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: una colonna a schermo intero; la fascia colorata cambia con la fase (preparazione, via, riposo). */
+:root{--bg:#eef2ee;--surface:#ffffff;--ink:#11201c;--muted:#51625c;--line:#cdd8d2;--accent:#0a6c74;--on-accent:#ffffff;--prep:#a85a00;--work:#0a6c74;--rest:#4a5fa8;--on-phase:#ffffff;--display:'Barlow Condensed','Arial Narrow',Arial,sans-serif;--body:'Atkinson Hyperlegible','Segoe UI',Roboto,Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1716;--surface:#15231f;--ink:#e6f0ec;--muted:#9db2aa;--line:#2a3f38;--accent:#5cc8d0;--on-accent:#06201f;--prep:#f0b252;--work:#5cc8d0;--rest:#a3b3f0;--on-phase:#0a1514;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1716;--surface:#15231f;--ink:#e6f0ec;--muted:#9db2aa;--line:#2a3f38;--accent:#5cc8d0;--on-accent:#06201f;--prep:#f0b252;--work:#5cc8d0;--rest:#a3b3f0;--on-phase:#0a1514;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 1.05rem/1.45 var(--body);-webkit-text-size-adjust:100%}
+h1,h2,h3{text-wrap:balance;margin:0}
+button,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ========== SCHERMATA INIZIALE ========== -->
+<style>
+#home{height:100%;overflow-y:auto;padding:20px 16px 40px;max-width:640px;margin:0 auto}
+.kicker{font:600 .95rem var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+#home h1{font:700 3rem/1 var(--display);margin:4px 0 8px}
+.meta{color:var(--muted);margin:0 0 18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.panel h2{font:700 1.2rem var(--display);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:8px 0}
+.row label{font-weight:700}
+select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.btn{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:10px 16px;cursor:pointer;font-weight:700}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font:700 1.5rem var(--display);letter-spacing:.08em;text-transform:uppercase;width:100%;min-height:64px}
+#voiceInfo{color:var(--muted);font-size:.95rem;margin:8px 0 0}
+.choices{display:grid;gap:10px}
+.choice{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.choice[aria-checked="true"]{border-color:var(--accent);background:var(--surface);box-shadow:inset 0 0 0 1px var(--accent)}
+.choice b{display:block;font:700 1.5rem/1.1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.choice span{display:block;color:var(--muted);font-size:.95rem}
+.choice small{display:block;margin-top:4px;font-weight:700;color:var(--accent);font-size:.95rem}
+.plan{margin:0;padding-left:1.1rem}
+.plan li{margin:2px 0}
+.gallery{display:grid;gap:12px;grid-template-columns:1fr}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.card h3{font:700 1.15rem var(--display);letter-spacing:.04em;text-transform:uppercase;margin:0 0 4px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair.one{grid-template-columns:1fr}
+.pair figure{margin:0}
+.pair svg{display:block;width:100%;height:150px}
+.pair figcaption{font-size:.8rem;color:var(--muted);text-align:center}
+</style>
+<main id="home">
+  <div class="kicker">Scheda guidata</div>
+  <h1>Allenamento guidato</h1>
+  <p class="meta" id="homeMeta"></p>
+
+  <section class="panel" aria-labelledby="hScelta">
+    <h2 id="hScelta">Scegli l'allenamento</h2>
+    <div class="choices" id="choices" role="radiogroup" aria-labelledby="hScelta"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="hVoce">
+    <h2 id="hVoce">Voce e tempi</h2>
+    <div class="row"><label for="selRate">Velocità della voce</label>
+      <select id="selRate"><option value="0.85">Lenta</option><option value="1" selected>Normale</option><option value="1.15">Veloce</option></select></div>
+    <div class="row"><label for="selPrep">Tempo di preparazione</label>
+      <select id="selPrep"><option value="20" selected>20 secondi</option><option value="30">30 secondi</option></select></div>
+    <div class="row"><button class="btn" id="btnTest" type="button">Prova la voce</button></div>
+    <p id="voiceInfo">Controllo le voci del telefono…</p>
+  </section>
+
+  <button class="btn primary" id="btnStart" type="button">Inizia</button>
+
+  <section class="panel" style="margin-top:14px" aria-labelledby="hPiano">
+    <h2 id="hPiano">Programma</h2>
+    <ol class="plan" id="plan"></ol>
+  </section>
+
+  <h2 style="font:700 1.2rem var(--display);letter-spacing:.06em;text-transform:uppercase;margin:18px 0 8px">Gli esercizi</h2>
+  <div class="gallery" id="gallery"></div>
+</main>
+
+<!-- ========== SCHERMATA DURANTE L'ALLENAMENTO ========== -->
+<style>
+#run{height:100%;display:flex;flex-direction:column;max-width:640px;margin:0 auto;--phase:var(--prep)}
+#run[data-phase="work"]{--phase:var(--work)}
+#run[data-phase="rest"]{--phase:var(--rest)}
+.top{padding:10px 16px 0;display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;align-items:center}
+.where{font-size:.9rem;color:var(--muted);min-width:0}
+.left{font:700 1rem var(--display);letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer}
+.prog{grid-column:1/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+.phase{margin:8px 16px 0;padding:8px 16px;border-radius:14px;background:var(--phase);color:var(--on-phase);display:flex;justify-content:space-between;align-items:baseline}
+.phase .label{font:700 1.5rem var(--display);letter-spacing:.12em;text-transform:uppercase}
+.clock{font:700 4rem/1 var(--display);font-variant-numeric:tabular-nums}
+.stage{flex:1 1 0;min-height:120px;margin:10px 16px 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;padding:6px}
+.stage{position:relative}
+.stage svg{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px)}
+.info{padding:10px 16px 0;overflow-y:auto;max-height:34%}
+.info h1{font:700 1.9rem/1.05 var(--display);letter-spacing:.02em;text-transform:uppercase}
+.info p{margin:4px 0 0}
+.info .reps{font-weight:700}
+.info .next{color:var(--muted);font-size:.95rem}
+.controls{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr;gap:8px;padding:12px 16px 16px}
+.cbtn{min-height:60px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-size:.8rem;font-weight:700}
+.cbtn svg{width:24px;height:24px;fill:currentColor;stroke:currentColor}
+.cbtn.main{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.cbtn[aria-pressed="false"]{color:var(--muted)}
+/* figure */
+.fig{color:var(--ink)}
+.fig .floor{stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.fig .prop{fill:var(--line);stroke:none}
+.fig .propline{stroke:var(--line);stroke-width:4;stroke-linecap:round}
+.fig .far{opacity:.4}
+.fig .band{stroke:var(--accent);stroke-width:2.5}
+.fig .handle{fill:var(--accent)}
+.fig .head{fill:var(--surface);stroke:currentColor;stroke-width:2.6}
+.fig .db{fill:var(--accent);stroke:none}
+</style>
+<section id="run" hidden data-phase="prep" aria-label="Allenamento in corso">
+  <header class="top">
+    <div class="where" id="where"></div>
+    <div class="left" id="left"></div>
+    <button class="x" id="btnExit" type="button" aria-label="Esci dall'allenamento"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="prog"><i id="progbar"></i></div>
+  </header>
+  <div class="phase"><span class="label" id="phaseLabel">Preparati</span><span class="clock" id="clock">0:20</span></div>
+  <div class="stage"><svg id="fig" class="fig" viewBox="0 0 240 140" role="img" aria-label="Figura dell'esercizio"></svg></div>
+  <div class="info">
+    <h1 id="name"></h1>
+    <p id="how"></p>
+    <p class="reps" id="reps"></p>
+    <p class="next" id="next"></p>
+  </div>
+  <nav class="controls" aria-label="Comandi">
+    <button class="cbtn" id="btnPrev" type="button"><svg viewBox="0 0 24 24"><path d="M6 5v14" stroke-width="2.5" stroke-linecap="round"/><path d="M19 5 9 12l10 7z" stroke="none"/></svg>Indietro</button>
+    <button class="cbtn main" id="btnPause" type="button"><svg id="icoPause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" stroke="none"/></svg><span id="txtPause">Pausa</span></button>
+    <button class="cbtn" id="btnNext" type="button"><svg viewBox="0 0 24 24"><path d="M18 5v14" stroke-width="2.5" stroke-linecap="round"/><path d="M5 5l10 7-10 7z" stroke="none"/></svg>Salta</button>
+    <button class="cbtn" id="btnVoice" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke-width="2" stroke-linecap="round"/></svg>Voce</button>
+  </nav>
+</section>
+
+<!-- ========== FINE ========== -->
+<style>
+#done{height:100%;display:grid;place-content:center;gap:14px;text-align:center;padding:24px 16px;max-width:480px;margin:0 auto}
+#done h1{font:700 3rem/1 var(--display);text-transform:uppercase}
+#done p{color:var(--muted);margin:0}
+</style>
+<section id="done" hidden>
+  <h1>Allenamento completato</h1>
+  <p>Ottimo lavoro. Bevi un po' d'acqua.</p>
+  <button class="btn primary" id="btnAgain" type="button">Ricomincia</button>
+  <button class="btn" id="btnHome" type="button">Torna all'inizio</button>
+</section>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const el=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e};
+const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- figure: scheletro con angoli ---------- */
+const L={torso:36,uarm:19,farm:19,thigh:26,shin:26,foot:10,neck:15};
+const dir=a=>{const r=a*Math.PI/180;return [Math.sin(r),Math.cos(r)]};
+const add=(p,a,l)=>{const d=dir(a);return [p[0]+d[0]*l,p[1]+d[1]*l]};
+function solve(P){
+  const o={};
+  if(P.mode==='ankle'){o.ankle=P.at;o.knee=add(o.ankle,P.sh,L.shin);o.hip=add(o.knee,P.th,L.thigh)}
+  else{o.hip=P.at;o.knee=add(o.hip,P.th,L.thigh);o.ankle=add(o.knee,P.sh,L.shin)}
+  o.toe=add(o.ankle,P.ft==null?90:P.ft,L.foot);
+  o.shoulder=add(o.hip,P.to,L.torso);
+  o.head=add(o.shoulder,P.ha==null?P.to:P.ha,L.neck);
+  o.elbow=add(o.shoulder,P.ua,L.uarm);
+  o.wrist=add(o.elbow,P.fa,L.farm);
+  if(P.l2){o.knee2=add(o.hip,P.l2.th,L.thigh);o.ankle2=add(o.knee2,P.l2.sh,L.shin);o.toe2=add(o.ankle2,P.l2.ft==null?90:P.l2.ft,L.foot)}
+  if(P.a2){o.elbow2=add(o.shoulder,P.a2.ua,L.uarm);o.wrist2=add(o.elbow2,P.a2.fa,L.farm)}
+  return o;
+}
+function mix(a,b,p){
+  if(typeof a==='number')return a+(b-a)*p;
+  if(Array.isArray(a))return a.map((v,i)=>mix(v,b[i],p));
+  if(a&&typeof a==='object'){const o={};for(const k in a)o[k]=(b&&k in b)?mix(a[k],b[k],p):a[k];return o}
+  return a;
+}
+const STAND={mode:'ankle',sh:180,th:180,to:180,ft:90};
+const LIE={mode:'hip',th:90,sh:0,ft:90,to:-90,ha:-100};
+const FIG={
+ walk:{period:1.2,A:{mode:'hip',at:[110,72],th:70,sh:-5,ft:90,to:180,ua:40,fa:110,l2:{th:0,sh:0,ft:90},a2:{ua:-40,fa:-80}},
+       B:{mode:'hip',at:[110,72],th:0,sh:0,ft:90,to:180,ua:-40,fa:-80,l2:{th:70,sh:-5,ft:90},a2:{ua:40,fa:110}}},
+ crunch:{period:2.6,props:[{t:'bench',x:138,y:106,w:62}],
+       A:{mode:'hip',at:[110,122],th:140,sh:90,ft:90,to:-90,ha:-95,ua:-150,fa:-20},
+       B:{mode:'hip',at:[110,122],th:140,sh:90,ft:90,to:-125,ha:-130,ua:-160,fa:-50}},
+ press:{period:3,db:true,props:[{t:'bench',x:70,y:102,w:66}],
+       A:{mode:'hip',at:[100,98],th:90,sh:0,ft:90,to:180,ua:20,fa:180},
+       B:{mode:'hip',at:[100,98],th:90,sh:0,ft:90,to:180,ua:180,fa:180}},
+ curl:{period:2.6,band:true,
+       A:{...STAND,at:[108,124],ua:8,fa:4},B:{...STAND,at:[108,124],ua:10,fa:150}},
+ squat:{period:3,
+       A:{...STAND,at:[110,124],ua:90,fa:90},B:{mode:'ankle',at:[110,124],sh:155,th:255,to:150,ft:90,ua:90,fa:90}},
+ tricep:{period:3,db:true,props:[{t:'bench',x:36,y:104,w:86}],
+       A:{...LIE,at:[100,99],ua:180,fa:180},B:{...LIE,at:[100,99],ua:180,fa:298}},
+ bridge:{period:3,props:[{t:'bench',x:148,y:104,w:60}],
+       A:{mode:'ankle',at:[170,99],sh:-82,th:-39,to:-90,ha:-95,ft:-150,ua:90,fa:90},
+       B:{mode:'ankle',at:[170,99],sh:-158,th:-52,to:-27,ha:-95,ft:-150,ua:90,fa:90}},
+ lunge:{period:3,l2near:true,
+       A:{...STAND,at:[138,124],ua:10,fa:10,l2:{th:0,sh:0,ft:90}},
+       B:{mode:'ankle',at:[138,124],sh:180,th:270,to:180,ft:90,ua:10,fa:10,l2:{th:-32,sh:-80,ft:80}}},
+ bench:{period:3,db:true,props:[{t:'bench',x:36,y:104,w:86}],
+       A:{...LIE,at:[100,99],ua:180,fa:180},B:{...LIE,at:[100,99],ua:80,fa:180}},
+ row:{period:2.6,band:true,
+       A:{mode:'ankle',at:[100,124],sh:170,th:190,to:110,ha:115,ft:90,ua:0,fa:0},
+       B:{mode:'ankle',at:[100,124],sh:170,th:190,to:110,ha:115,ft:90,ua:-100,fa:-12}},
+ s_chest:{props:[{t:'wall',x:141}],A:{...STAND,at:[100,124],ua:90,fa:90}},
+ s_lats:{props:[{t:'post',x:181}],A:{mode:'ankle',at:[110,124],sh:-172,th:-172,to:90,ha:70,ft:90,ua:90,fa:90}},
+ s_quad:{l2near:true,A:{...STAND,at:[110,124],ua:-20,fa:0,l2:{th:5,sh:-160,ft:-110}}},
+ s_hams:{l2near:true,A:{mode:'ankle',at:[95,124],sh:150,th:-120,to:105,ha:100,ft:90,ua:20,fa:20,l2:{th:47,sh:47,ft:125}}},
+ goblet:{period:3,db:true,
+       A:{...STAND,at:[110,124],ua:15,fa:190},
+       B:{mode:'ankle',at:[110,124],sh:155,th:255,to:150,ft:90,ua:15,fa:190}},
+ row1:{period:2.6,db:true,props:[{t:'bench',x:48,y:104,w:96}],
+       A:{mode:'hip',at:[80,75],th:0,sh:-90,ft:-90,to:100,ha:95,ua:0,fa:0,l2:{th:10,sh:5,ft:90},a2:{ua:5,fa:0}},
+       B:{mode:'hip',at:[80,75],th:0,sh:-90,ft:-90,to:100,ha:95,ua:-110,fa:5,l2:{th:10,sh:5,ft:90},a2:{ua:5,fa:0}}},
+ rdl:{period:3,db:true,
+       A:{...STAND,at:[100,124],ua:0,fa:0},
+       B:{mode:'ankle',at:[100,124],sh:175,th:195,to:105,ha:100,ft:90,ua:-30,fa:-30}},
+ facepull:{period:2.6,band:true,bandAnchor:[176,28],props:[{t:'post',x:176,y:28}],
+       A:{...STAND,at:[100,124],ua:85,fa:85},
+       B:{...STAND,at:[100,124],ua:100,fa:200}},
+ legraise:{period:3,anklew:true,props:[{t:'bench',x:34,y:104,w:90}],
+       A:{mode:'hip',at:[104,99],th:75,sh:75,ft:75,to:-90,ha:-100,ua:-160,fa:-60},
+       B:{mode:'hip',at:[104,99],th:135,sh:135,ft:135,to:-90,ha:-100,ua:-160,fa:-60}},
+ plank:{A:{mode:'ankle',at:[50,126],sh:105,th:105,to:105,ha:100,ft:70,ua:0,fa:90}},
+ rot:{period:2.4,
+       A:{...STAND,at:[110,124],ua:0,fa:0,a2:{ua:180,fa:180}},
+       B:{...STAND,at:[110,124],ua:180,fa:180,a2:{ua:0,fa:0}}},
+ bridgedb:{period:3,dbHip:true,
+       A:{mode:'ankle',at:[140,124],sh:-131,th:-52,to:-90,ha:-95,ft:90,ua:90,fa:90},
+       B:{mode:'ankle',at:[140,124],sh:-165,th:-101,to:-39,ha:-95,ft:90,ua:90,fa:90}}
+};
+const FIGNAME={walk:'Camminata sul posto',crunch:'Sollevamenti del busto',press:'Spinte sopra la testa',curl:'Flessioni delle braccia con l\'elastico',squat:'Accosciate',tricep:'Estensioni dei tricipiti',bridge:'Ponte per i glutei',lunge:'Affondi alternati',bench:'Distensioni sulla panca',row:'Rematore con l\'elastico',s_chest:'Allungamento del petto',s_lats:'Allungamento dei dorsali',s_quad:'Allungamento dei quadricipiti',s_hams:'Allungamento dei femorali',goblet:'Accosciata con un manubrio',row1:'Rematore a un braccio',rdl:'Stacco con i manubri',facepull:'Tirate dell\'elastico verso il viso',legraise:'Sollevamento delle gambe',plank:'Tenuta sugli avambracci',rot:'Rotazioni',bridgedb:'Ponte con manubrio sul bacino'};
+
+function polyline(pts,w,cls,parent){
+  return el('polyline',{points:pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:'none',stroke:'currentColor','stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',class:cls||''},parent);
+}
+function boxOf(F){
+  if(F._vb)return F._vb;
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  const take=p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])};
+  for(let i=0;i<=8;i++){
+    const o=solve(F.B?mix(F.A,F.B,i/8):F.A);
+    for(const k in o)take(o[k]);
+    take([o.head[0]-9,o.head[1]-9]);take([o.head[0]+9,o.head[1]+9]);
+  }
+  (F.props||[]).forEach(p=>{
+    if(p.t==='bench'){take([p.x,p.y]);take([p.x+p.w,128])}
+    else if(p.t==='wall')take([p.x,10]);
+    else take([p.x,p.y||58]);
+  });
+  if(F.bandAnchor)take(F.bandAnchor);
+  take([x0,131]);
+  const pad=12;
+  return F._vb=[x0-pad,y0-pad,x1-x0+2*pad,y1-y0+2*pad];
+}
+function setupProps(svg,F){
+  svg.textContent='';
+  const vb=boxOf(F);
+  svg.setAttribute('viewBox',vb.map(n=>n.toFixed(1)).join(' '));
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  el('line',{x1:vb[0]+4,y1:128,x2:vb[0]+vb[2]-4,y2:128,class:'floor'},svg);
+  (F.props||[]).forEach(p=>{
+    if(p.t==='bench'){
+      el('rect',{x:p.x,y:p.y,width:p.w,height:6,rx:2,class:'prop'},svg);
+      el('line',{x1:p.x+6,y1:p.y+6,x2:p.x+6,y2:128,class:'propline'},svg);
+      el('line',{x1:p.x+p.w-6,y1:p.y+6,x2:p.x+p.w-6,y2:128,class:'propline'},svg);
+    }else if(p.t==='wall'){el('line',{x1:p.x,y1:vb[1]+6,x2:p.x,y2:128,class:'propline'},svg)}
+    else if(p.t==='post'){el('line',{x1:p.x,y1:p.y||58,x2:p.x,y2:128,class:'propline'},svg)}
+  });
+  return el('g',{},svg);
+}
+function draw(g,F,P){
+  g.textContent='';
+  const o=solve(P);
+  if(o.knee2)polyline([o.hip,o.knee2,o.ankle2,o.toe2],F.l2near?5:4.5,F.l2near?'':'far',g);
+  if(o.elbow2)polyline([o.shoulder,o.elbow2,o.wrist2],4.5,'far',g);
+  if(F.band){const an=F.bandAnchor||[o.ankle[0]+3,127];polyline([an,o.wrist],2.5,'band',g);el('circle',{cx:o.wrist[0],cy:o.wrist[1],r:3.5,class:'handle'},g);if(F.bandAnchor)el('circle',{cx:an[0],cy:an[1],r:3.5,class:'handle'},g)}
+  polyline([o.hip,o.knee,o.ankle,o.toe],5,'',g);
+  polyline([o.hip,o.shoulder],6,'',g);
+  polyline([o.shoulder,o.elbow,o.wrist],4.4,'',g);
+  el('circle',{cx:o.head[0],cy:o.head[1],r:8,class:'head'},g);
+  if(F.db)el('circle',{cx:o.wrist[0],cy:o.wrist[1],r:5.5,class:'db'},g);
+  if(F.dbHip)el('circle',{cx:o.hip[0],cy:o.hip[1]-2,r:6.5,class:'db'},g);
+  if(F.anklew)el('circle',{cx:o.ankle[0],cy:o.ankle[1],r:4.5,class:'db'},g);
+}
+const anims=new Set();
+function loop(t){
+  anims.forEach(a=>{
+    const F=a.F;
+    if(!F.B){draw(a.g,F,F.A);return}
+    let p;
+    if(reduced)p=Math.floor(t/1500)%2;
+    else p=0.5-0.5*Math.cos(2*Math.PI*((t/((F.period||2.6)*1000))%1));
+    draw(a.g,F,mix(F.A,F.B,p));
+  });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- esercizi e allenamenti ---------- */
+const E={
+ riscaldamento:{name:'Riscaldamento',how:'Dieci minuti di camminata sul posto, con le ginocchia alte e le braccia che oscillano. Mantieni un ritmo regolare.',secs:600,fig:'walk'},
+ ritmata:{name:'Camminata ritmata',how:'Cinque minuti di step o di camminata sul posto a ritmo sostenuto.',secs:300,fig:'walk'},
+ veloce:{name:'Camminata veloce',how:'Cinque minuti di camminata sul posto, a passo svelto.',secs:300,fig:'walk'},
+ defat:{name:'Defaticamento',how:'Cinque minuti di camminata lenta sul posto, per far scendere il battito.',secs:300,fig:'walk'},
+ busto:{name:'Sollevamenti del busto',short:'sollevamenti del busto',how:'Sdraiato a terra con i polpacci appoggiati sulla panca, stacca le spalle dal pavimento e scendi lentamente.',reps:'Venti ripetizioni in quaranta secondi.',secs:40,fig:'crunch'},
+ spinte:{name:'Spinte sopra la testa con i manubri',short:'spinte sopra la testa',how:'Da seduto sulla panca, spingi entrambi i manubri insieme in verticale e scendi lentamente all\'altezza delle spalle.',reps:'Quindici ripetizioni in quaranta secondi.',secs:40,fig:'press'},
+ flessioni:{name:'Flessioni delle braccia con l\'elastico',short:'flessioni con l\'elastico',how:'In piedi sul centro dell\'elastico, con i gomiti fermi lungo i fianchi, porta le mani verso le spalle e scendi piano.',reps:'Venti ripetizioni in quaranta secondi.',secs:40,fig:'curl'},
+ accosciate:{name:'Accosciate a corpo libero',short:'accosciate',how:'Piedi larghi come le spalle e braccia in avanti, scendi con il bacino indietro e risali.',reps:'Dieci ripetizioni lente in quaranta secondi.',secs:40,fig:'squat'},
+ tricipiti:{name:'Estensioni dei tricipiti con i manubri',short:'estensioni dei tricipiti',how:'Sdraiato sulla panca, con i gomiti fermi e rivolti al soffitto, porta i manubri verso la testa piegando i gomiti e poi risali.',reps:'Venti ripetizioni in cinquanta secondi.',secs:50,fig:'tricep'},
+ ponte:{name:'Ponte per i glutei',short:'ponte per i glutei',how:'Sdraiato a terra con i talloni sulla panca, solleva il bacino stringendo i glutei e scendi piano.',reps:'Quindici ripetizioni in quaranta secondi.',secs:40,fig:'bridge'},
+ affondi:{name:'Affondi alternati',short:'affondi alternati',how:'Fai un passo avanti, scendi con il ginocchio posteriore verso terra, torna in piedi e cambia gamba.',reps:'Quindici ripetizioni in quarantacinque secondi.',secs:45,fig:'lunge'},
+ distensioni:{name:'Distensioni con i manubri sulla panca',short:'distensioni sulla panca',how:'Scendi lentamente fino a sfiorare il petto e spingi verso l\'alto.',reps:'Venti ripetizioni in cinquanta secondi.',secs:50,fig:'bench'},
+ rematore:{name:'Rematore con l\'elastico',short:'rematore con l\'elastico',how:'In piedi con i piedi sul centro dell\'elastico, piegati in avanti con la schiena dritta e tira le estremità verso l\'anca.',reps:'Quindici ripetizioni in quaranta secondi.',secs:40,fig:'row'},
+ petto:{name:'Allungamento del petto',how:'Braccio disteso contro un muro, ruota il busto dalla parte opposta.',reps:'Sessanta secondi, cambia braccio a metà tempo.',secs:60,fig:'s_chest',half:'Cambia braccio.'},
+ dorsali:{name:'Allungamento dei dorsali',how:'Afferra un appoggio stabile e porta il bacino indietro, con la schiena distesa.',reps:'Sessanta secondi.',secs:60,fig:'s_lats'},
+ quadricipiti:{name:'Allungamento dei quadricipiti',how:'Porta il tallone verso il gluteo e tieni le ginocchia vicine.',reps:'Sessanta secondi, cambia gamba a metà tempo.',secs:60,fig:'s_quad',half:'Cambia gamba.'},
+ femorali:{name:'Allungamento dei femorali',how:'Gamba tesa in avanti, piega il busto in avanti con la schiena dritta.',reps:'Sessanta secondi, cambia gamba a metà tempo.',secs:60,fig:'s_hams',half:'Cambia gamba.'},
+
+ /* ===== Full body ===== */
+ step:{name:'Riscaldamento',how:'Step per un minuto. Sali e scendi da un gradino stabile alternando i piedi, a ritmo costante.',secs:60,fig:'walk'},
+ rotazioni:{name:'Rotazioni',how:'Tre rotazioni da venti secondi, una dopo l\'altra. Spalle: cerchi ampi, in avanti e poi all\'indietro. Anche: cerchi con il bacino, mani sui fianchi. Busto: ruota a destra e a sinistra, con le anche ferme.',fig:'rot'},
+ rotspalle:{name:'Rotazioni delle spalle',short:'spalle',how:'Cerchi ampi, in avanti e poi all\'indietro.',secs:20,fig:'rot'},
+ rotanche:{name:'Rotazioni delle anche',short:'anche',how:'Mani sui fianchi, cerchi ampi con il bacino.',secs:20,fig:'rot'},
+ rotbusto:{name:'Rotazioni del busto',short:'busto',how:'Ruota a destra e a sinistra, con le anche ferme.',secs:20,fig:'rot'},
+ acc15:{name:'Accosciate a corpo libero',how:'Piedi larghi come le spalle, scendi con il bacino indietro e risali, con la schiena dritta.',reps:'Quindici ripetizioni in quarantacinque secondi.',secs:45,fig:'squat'},
+ remW:{name:'Rematore con l\'elastico',how:'In piedi con i piedi sul centro dell\'elastico, piegati in avanti con la schiena dritta e tira le estremità verso l\'anca, con i gomiti indietro.',reps:'Quindici ripetizioni in quarantacinque secondi.',secs:45,fig:'row'},
+ goblet:{name:'Accosciata con un manubrio',how:'Tieni il manubrio verticale davanti al petto, scendi con il bacino indietro fino a cosce parallele e risali.',reps:'Dodici ripetizioni lente in quaranta secondi.',secs:40,fig:'goblet'},
+ panca:{name:'Distensioni con i manubri sulla panca',how:'Scendi lentamente fino a sfiorare il petto, poi spingi verso l\'alto.',reps:'Dieci ripetizioni in quaranta secondi.',secs:40,fig:'bench'},
+ rem1:{name:'Rematore a un braccio con il manubrio',how:'Appoggia ginocchio e mano sulla panca e tira il manubrio verso l\'anca, con il gomito indietro. Prima il lato destro, poi il sinistro.',reps:'Dieci ripetizioni in trenta secondi per lato.',secs:30,sides:['lato destro','lato sinistro'],fig:'row1'},
+ stacco:{name:'Stacco con i manubri a gambe quasi tese',how:'In piedi, con un manubrio per mano davanti alle cosce, spingi il bacino indietro facendo scendere i manubri lungo le gambe, con la schiena dritta, poi risali.',reps:'Dodici ripetizioni in quaranta secondi.',secs:40,fig:'rdl'},
+ spinte10:{name:'Spinte sopra la testa con i manubri',how:'Da seduto sulla panca, spingi entrambi i manubri insieme in verticale, senza fare il semicerchio, e scendi lentamente all\'altezza delle spalle.',reps:'Dieci ripetizioni in quaranta secondi.',secs:40,fig:'press'},
+ facepull:{name:'Tirate dell\'elastico verso il viso',how:'Con l\'elastico agganciato in alto, porta le mani ai lati delle orecchie tenendo i gomiti larghi.',reps:'Quindici ripetizioni in quaranta secondi.',secs:40,fig:'facepull'},
+ curlb:{name:'Flessioni delle braccia con l\'elastico',how:'In piedi sul centro dell\'elastico, con i gomiti fermi lungo i fianchi, porta le mani verso le spalle e scendi lentamente.',reps:'Dodici ripetizioni in quaranta secondi.',secs:40,fig:'curl'},
+ pontedb:{name:'Ponte per i glutei con un manubrio sul bacino',short:'ponte per i glutei',how:'Tieni il manubrio con due mani appoggiato al bacino, solleva il bacino, stringi i glutei per un secondo e scendi piano.',reps:'Quindici ripetizioni in quaranta secondi.',secs:40,fig:'bridgedb'},
+ legraise:{name:'Sollevamento delle gambe sulla panca, con i pesi alle caviglie',short:'sollevamento delle gambe',how:'Alza le gambe tese fino a quarantacinque gradi e scendi lentamente.',reps:'Dodici ripetizioni in quaranta secondi.',secs:40,fig:'legraise'},
+ plank:{name:'Tenuta in appoggio sugli avambracci',short:'tenuta sugli avambracci',how:'Corpo in linea retta, addome e glutei contratti. Mantieni la posizione per trenta secondi.',secs:30,fig:'plank'},
+ fpetto:{name:'Allungamento del petto',how:'Braccio disteso contro un muro, ruota il busto dalla parte opposta.',reps:'Quarantacinque secondi, cambia braccio a metà tempo.',secs:45,fig:'s_chest',half:'Cambia braccio.'},
+ fdorsali:{name:'Allungamento dei dorsali',how:'Afferra un appoggio stabile e porta il bacino indietro, con la schiena distesa.',reps:'Quarantacinque secondi.',secs:45,fig:'s_lats'},
+ fquad:{name:'Allungamento dei quadricipiti',how:'Porta il tallone verso il gluteo e tieni le ginocchia vicine.',reps:'Quarantacinque secondi, cambia gamba a metà tempo.',secs:45,fig:'s_quad',half:'Cambia gamba.'},
+ ffemorali:{name:'Allungamento dei femorali',how:'Gamba tesa in avanti, piega il busto in avanti con la schiena dritta.',reps:'Quarantacinque secondi, cambia gamba a metà tempo.',secs:45,fig:'s_hams',half:'Cambia gamba.'}
+};
+const WORKOUTS=[
+ {id:'casa',title:'Workout a casa',blurb:'Tre circuiti da tre esercizi, con camminate tra un circuito e l\'altro.',plan:[
+  {single:'riscaldamento',label:'Riscaldamento',line:'Riscaldamento: 10 minuti di camminata sul posto'},
+  {circuit:'Circuito 1',intro:'Circuito uno. Due giri di tre esercizi.',laps:2,rests:[15,15,45],ex:['busto','spinte','flessioni']},
+  {single:'ritmata',label:'Camminata ritmata',line:'Camminata ritmata: 5 minuti'},
+  {circuit:'Circuito 2',intro:'Circuito due. Due giri di tre esercizi.',laps:2,rests:[15,15,45],ex:['accosciate','tricipiti','ponte']},
+  {single:'veloce',label:'Camminata veloce',line:'Camminata veloce: 5 minuti'},
+  {circuit:'Circuito 3',intro:'Circuito tre. Due giri di tre esercizi.',laps:2,rests:[15,15,45],ex:['affondi','distensioni','rematore']},
+  {single:'defat',label:'Defaticamento',line:'Defaticamento: 5 minuti di camminata lenta e quattro allungamenti'},
+  {single:'petto',label:'Defaticamento',hide:true},{single:'dorsali',label:'Defaticamento',hide:true},{single:'quadricipiti',label:'Defaticamento',hide:true},{single:'femorali',label:'Defaticamento',hide:true}
+ ]},
+ {id:'full',title:'Full body',blurb:'Forza con manubri, panca ed elastico, poi core, gambe e allungamenti.',plan:[
+  {single:'step',label:'Riscaldamento',line:'Riscaldamento: step, rotazioni, accosciate ed elastico'},
+  {group:'rotazioni',works:['rotspalle','rotanche','rotbusto'],label:'Riscaldamento',hide:true},
+  {single:'acc15',label:'Riscaldamento',hide:true},
+  {single:'remW',label:'Riscaldamento',hide:true},
+  {strength:'Forza',intro:'Tre serie.',sets:3,rest:60,ex:['goblet','panca','rem1','stacco','spinte10','facepull','curlb']},
+  {circuit:'Core e gambe',intro:'Tre giri di tre esercizi.',laps:3,rests:[15,15,30],ex:['pontedb','legraise','plank']},
+  {single:'fpetto',label:'Defaticamento',intro:'Defaticamento.',line:'Defaticamento: quattro allungamenti'},
+  {single:'fdorsali',label:'Defaticamento',hide:true},{single:'fquad',label:'Defaticamento',hide:true},{single:'ffemorali',label:'Defaticamento',hide:true}
+ ]}
+];
+const WORDS={15:'Quindici secondi.',30:'Trenta secondi.',45:'Quarantacinque secondi.',60:'Sessanta secondi.'};
+const NUM=['zero','un','due','tre','quattro','cinque','sei','sette','otto','nove','dieci'];
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+
+const S={rate:1,prep:20,voice:true,beep:true};
+let cur=0;
+try{const v=localStorage.getItem('wk');if(v!==null&&WORKOUTS[+v])cur=+v}catch(e){}
+const steps=[];
+function build(){
+  steps.length=0;
+  const W=WORKOUTS[cur];
+  const prep=(e,where,intro)=>steps.push({k:'prep',e,where,say:['Preparati.',intro,e.name+'.',e.how,e.reps].filter(Boolean).join(' ')});
+  const work=(e,where,say,note)=>steps.push({k:'work',e,where,say,note,secs:e.secs,half:e.half,minutes:e.secs>=180});
+  const rest=(secs,where,extra)=>steps.push({k:'rest',where,secs,say:'Riposo. '+WORDS[secs]+(extra?' '+extra:'')});
+  W.plan.forEach(p=>{
+    if(p.single){const e=E[p.single];prep(e,p.label,p.intro);work(e,p.label,'Via.')}
+    else if(p.group){prep(E[p.group],p.label);p.works.forEach(id=>{const e=E[id];work(e,p.label,'Via, '+e.short+'.')})}
+    else if(p.strength){
+      p.ex.forEach((id,i)=>{
+        const e=E[id],n=p.ex.length;
+        prep(e,`${p.strength} · esercizio ${i+1} di ${n}`,p.intro);
+        for(let s=1;s<=p.sets;s++){
+          const where=`${p.strength} · esercizio ${i+1} di ${n} · serie ${s} di ${p.sets}`;
+          (e.sides||[null]).forEach(side=>work(e,where,side?'Via, '+side+'.':'Via.',side?cap(side):null));
+          if(s<p.sets)rest(p.rest,where);
+        }
+      });
+    }else{
+      const n=p.ex.length;
+      for(let lap=1;lap<=p.laps;lap++)p.ex.forEach((id,i)=>{
+        const e=E[id],last=i===n-1,where=`${p.circuit} · giro ${lap} di ${p.laps} · esercizio ${i+1} di ${n}`;
+        if(lap===1)prep(e,where,i===0?p.intro:null);
+        work(e,where,lap===1?'Via.':'Via, '+e.short+'.');
+        if(!last)rest(p.rests[i],where);
+        else if(lap<p.laps)rest(p.rests[n-1],where,['','','Secondo','Terzo'][lap+1]+' giro.');
+      });
+    }
+  });
+  steps.forEach((s,i)=>{
+    if(s.k==='rest'){const n=steps.slice(i+1).find(x=>x.k!=='rest');s.next=n?n.e:null}
+  });
+}
+const dur=s=>s.k==='prep'?S.prep:s.secs;
+const totalSecs=()=>steps.reduce((a,s)=>a+dur(s),0);
+
+/* ---------- voce e suoni ---------- */
+const hasTTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+let voice=null,sayToken=0;
+function pickVoice(){
+  if(!hasTTS)return null;
+  const vs=speechSynthesis.getVoices();
+  const n=v=>(v.lang||'').replace('_','-').toLowerCase();
+  voice=vs.find(v=>n(v)==='it-it')||vs.find(v=>n(v).startsWith('it'))||null;
+  return voice;
+}
+function voiceInfo(){
+  const box=$('#voiceInfo');
+  if(!hasTTS){box.textContent='Questo browser non ha la sintesi vocale: vedrai solo i testi.';return}
+  pickVoice();
+  box.textContent=voice?`Voce italiana trovata: ${voice.name}.`:'Non vedo una voce italiana: la lingua italiana verrà richiesta al telefono. Se la voce parla in inglese, installa i dati vocali italiani nelle impostazioni di sintesi vocale di Android.';
+}
+if(hasTTS){speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',voiceInfo)}
+function say(text){
+  if(!hasTTS||!S.voice)return;
+  const my=++sayToken;
+  try{speechSynthesis.cancel()}catch(e){}
+  setTimeout(()=>{
+    if(my!==sayToken)return;
+    pickVoice();
+    (text.match(/[^.!?]+[.!?]?/g)||[text]).forEach(t=>{
+      t=t.trim();if(!t)return;
+      const u=new SpeechSynthesisUtterance(t);
+      u.lang='it-IT';u.rate=S.rate;if(voice)u.voice=voice;
+      speechSynthesis.speak(u);
+    });
+  },50);
+}
+function hush(){sayToken++;if(hasTTS){try{speechSynthesis.cancel()}catch(e){}}}
+let ac=null;
+function beep(f,ms){
+  if(!S.beep||!ac)return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.frequency.value=f;o.connect(g);g.connect(ac.destination);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+ms/1000);
+    o.start(t);o.stop(t+ms/1000+.02);
+  }catch(e){}
+}
+let wake=null;
+async function keepAwake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){wake=null}}
+function releaseAwake(){try{wake&&wake.release()}catch(e){}wake=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)keepAwake()});
+
+/* ---------- allenamento ---------- */
+const home=$('#home'),run=$('#run'),done=$('#done'),svgFig=$('#fig');
+let idx=0,running=false,started=false,endAt=0,leftMs=0,spoken={},timer=null,figKey=null,total=0;
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const show=which=>{home.hidden=which!=='home';run.hidden=which!=='run';done.hidden=which!=='done'};
+function mountFig(key){
+  if(figKey===key)return;
+  figKey=key;anims.clear();
+  const F=FIG[key];anims.add({g:setupProps(svgFig,F),F});
+}
+function render(){
+  const s=steps[idx];
+  run.dataset.phase=s.k;
+  $('#phaseLabel').textContent={prep:'Preparati',work:'Via',rest:'Riposo'}[s.k];
+  $('#where').textContent=s.where;
+  if(s.k==='rest'){
+    $('#name').textContent='Riposo';
+    $('#how').textContent=s.say.replace('Riposo. ','').replace(' Secondo giro.','');
+    $('#reps').textContent=s.say.includes('Secondo giro')?'Poi parte il secondo giro.':'';
+    $('#next').textContent=s.next?'Prossimo: '+s.next.name:'';
+    if(s.next)mountFig(s.next.fig);
+  }else{
+    $('#name').textContent=s.e.name;
+    $('#how').textContent=s.e.how;
+    $('#reps').textContent=s.e.reps||'';
+    $('#next').textContent=s.note||'';
+    mountFig(s.e.fig);
+  }
+  updateClock();
+}
+function updateClock(){
+  const s=steps[idx];
+  const sec=Math.max(0,Math.ceil(leftMs/1000));
+  $('#clock').textContent=fmt(sec);
+  let rest=sec;for(let i=idx+1;i<steps.length;i++)rest+=dur(steps[i]);
+  $('#left').textContent='Restano '+Math.max(1,Math.round(rest/60))+' min';
+  $('#progbar').style.width=Math.min(100,100*(1-rest/total))+'%';
+}
+function enter(i){
+  idx=i;spoken={};
+  const s=steps[idx];
+  leftMs=dur(s)*1000;
+  render();
+  if(running){endAt=Date.now()+leftMs;say(s.say)}
+}
+function next(){if(idx+1>=steps.length)finish();else enter(idx+1)}
+function prev(){const elapsed=dur(steps[idx])*1000-leftMs;enter(elapsed>3000||idx===0?idx:idx-1)}
+function tick(){
+  if(!running)return;
+  const s=steps[idx];
+  leftMs=endAt-Date.now();
+  const sec=Math.ceil(leftMs/1000);
+  updateClock();
+  if((s.k==='work'||s.k==='rest')&&sec>=1&&sec<=3&&!spoken['b'+sec]){spoken['b'+sec]=1;beep(sec===1?1040:760,110)}
+  if(s.minutes&&sec>0&&sec%60===0&&sec<dur(s)&&!spoken['m'+sec]){
+    spoken['m'+sec]=1;const m=sec/60;
+    say(m===1?'Manca un minuto.':`Mancano ${NUM[m]||m} minuti.`);
+  }
+  if(s.half&&sec===Math.round(dur(s)/2)&&!spoken.half){spoken.half=1;say(s.half)}
+  if(leftMs<=0)next();
+}
+function begin(){
+  build();total=totalSecs();
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  keepAwake();
+  show('run');running=true;started=true;
+  clearInterval(timer);timer=setInterval(tick,100);
+  enter(0);setPauseUI();
+}
+function setPauseUI(){
+  $('#txtPause').textContent=running?'Pausa':'Riprendi';
+  $('#icoPause').innerHTML=running?'<rect x="6" y="5" width="4" height="14" rx="1" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" stroke="none"/>':'<path d="M7 4.5v15l13-7.5z" stroke="none"/>';
+}
+function togglePause(){
+  if(running){running=false;leftMs=endAt-Date.now();hush()}
+  else{running=true;endAt=Date.now()+leftMs;keepAwake()}
+  setPauseUI();
+}
+function stopAll(){running=false;started=false;clearInterval(timer);hush();anims.clear();figKey=null;releaseAwake()}
+function finish(){
+  stopAll();show('done');
+  say('Allenamento completato. Ottimo lavoro.');
+}
+
+/* ---------- schermata iniziale ---------- */
+function minutesOf(i){const sv=cur;cur=i;build();const m=Math.round(totalSecs()/60);cur=sv;return m}
+function figsOf(W){
+  const ids=[];
+  W.plan.forEach(p=>{
+    if(p.single)ids.push(p.single);
+    else if(p.group){ids.push(p.group);p.works.forEach(x=>ids.push(x))}
+    else p.ex.forEach(x=>ids.push(x));
+  });
+  const keys=[];ids.forEach(id=>{const f=E[id].fig;if(!keys.includes(f))keys.push(f)});
+  return keys;
+}
+function lineOf(p){
+  if(p.line)return p.line;
+  if(p.circuit)return p.circuit+': '+p.ex.map(id=>E[id].short).join(', ')+` (${p.laps} giri)`;
+  if(p.strength)return `${p.strength}: `+p.ex.map(id=>E[id].name.replace(/ con .*| a gambe.*| sulla panca.*/,'').toLowerCase()).join(', ')+` (${p.sets} serie)`;
+  return E[p.single||p.group].name;
+}
+function renderHome(){
+  const W=WORKOUTS[cur];
+  // scelta
+  const box=$('#choices');box.textContent='';
+  WORKOUTS.forEach((w,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='choice';b.setAttribute('role','radio');b.setAttribute('aria-checked',String(i===cur));
+    b.innerHTML='<b></b><span></span><small></small>';
+    b.querySelector('b').textContent=w.title;b.querySelector('span').textContent=w.blurb;b.querySelector('small').textContent='Circa '+minutesOf(i)+' minuti';
+    b.addEventListener('click',()=>{cur=i;try{localStorage.setItem('wk',String(i))}catch(e){}renderHome()});
+    box.appendChild(b);
+  });
+  $('#homeMeta').textContent=W.title+' · manubri, panca ed elastico';
+  const ol=$('#plan');ol.textContent='';
+  W.plan.filter(p=>!p.hide).forEach(p=>{const li=document.createElement('li');li.textContent=lineOf(p);ol.appendChild(li)});
+  const gal=$('#gallery');gal.textContent='';
+  figsOf(W).forEach(key=>{
+    const F=FIG[key],card=document.createElement('article');card.className='card';
+    const h=document.createElement('h3');h.textContent=FIGNAME[key];card.appendChild(h);
+    const pair=document.createElement('div');pair.className='pair'+(F.B?'':' one');
+    [['A','Inizio'],['B','Fine']].forEach(([k,cap])=>{
+      if(!F[k])return;
+      const fig=document.createElement('figure');
+      const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 240 140');svg.setAttribute('class','fig');svg.setAttribute('role','img');svg.setAttribute('aria-label',FIGNAME[key]+(F.B?', posizione di '+cap.toLowerCase():''));
+      draw(setupProps(svg,F),F,F[k]);
+      fig.appendChild(svg);
+      if(F.B){const c=document.createElement('figcaption');c.textContent=cap;fig.appendChild(c)}
+      pair.appendChild(fig);
+    });
+    card.appendChild(pair);gal.appendChild(card);
+  });
+}
+function initHome(){renderHome();voiceInfo()}
+$('#selRate').addEventListener('change',e=>{S.rate=parseFloat(e.target.value)});
+$('#selPrep').addEventListener('change',e=>{S.prep=parseInt(e.target.value,10);renderHome()});
+$('#btnTest').addEventListener('click',()=>{voiceInfo();say('Ciao. Questa è la voce italiana che ti guiderà durante l\'allenamento.')});
+$('#btnStart').addEventListener('click',begin);
+$('#btnExit').addEventListener('click',()=>{stopAll();show('home')});
+$('#btnPause').addEventListener('click',togglePause);
+$('#btnNext').addEventListener('click',next);
+$('#btnPrev').addEventListener('click',prev);
+$('#btnVoice').addEventListener('click',e=>{
+  S.voice=!S.voice;S.beep=S.voice;
+  e.currentTarget.setAttribute('aria-pressed',String(S.voice));
+  if(!S.voice)hush();
+});
+$('#btnAgain').addEventListener('click',begin);
+$('#btnHome').addEventListener('click',()=>{show('home')});
+initHome();show('home');
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+})();
+</script>
+</body>
+</html>
